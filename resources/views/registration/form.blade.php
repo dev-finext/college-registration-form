@@ -90,6 +90,7 @@
     <div class="done-icon" aria-hidden="true">✓</div>
     <h2>טופס הרישום נשלח בהצלחה</h2>
     <p>תודה <strong id="doneName"></strong>! טופס הרישום הועבר לשלוחת <strong id="doneBranch"></strong>, ונציג/ה יחזרו אליך בהקדם.</p>
+    <button type="button" class="btn btn-ghost" id="downloadPdfBtn" hidden>הורד מסמך סיכום ההרשמה</button>
   </section>
 </main>
 
@@ -105,6 +106,9 @@
 
 <div class="toast" id="toast" role="status" hidden></div>
 
-<script>window.APP_CONFIG = @json($clientConfig + ['csrfToken' => $clientConfig['demoMode'] ? null : csrf_token()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);</script>
+{{-- Demo has no backend to produce a real PDF from what was typed, so the
+     done-screen download button serves a static sample card instead -
+     written by the same demo:export command, not hand-maintained. --}}
+<script>window.APP_CONFIG = @json($clientConfig + ['csrfToken' => $clientConfig['demoMode'] ? null : csrf_token(), 'samplePdfUrl' => $clientConfig['demoMode'] ? $assetBase.'assets/sample-registration-card.pdf' : null], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);</script>
 <script src="{{ $assetBase }}assets/js/app.js?v={{ @filemtime(public_path('assets/js/app.js')) }}"></script>
 @endsection

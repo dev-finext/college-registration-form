@@ -13,10 +13,12 @@
     <div class="field">
       <label for="firstNameEn">First name <span class="req">*</span></label>
       <input id="firstNameEn" name="firstNameEn" required data-rule="en" maxlength="50" dir="ltr">
+      <small class="hint">השם באנגלית צריך להיות כמו שרשום בדרכון</small>
     </div>
     <div class="field">
       <label for="lastNameEn">Last name <span class="req">*</span></label>
       <input id="lastNameEn" name="lastNameEn" required data-rule="en" maxlength="50" dir="ltr">
+      <small class="hint">השם באנגלית צריך להיות כמו שרשום בדרכון</small>
     </div>
     <div class="field">
       <label for="idNumber">מס' תעודת זהות <span class="req">*</span></label>

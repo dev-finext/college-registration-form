@@ -46,7 +46,7 @@ class RegistrationCardData
             'sections' => [
                 [
                     'title' => 'פרטי הסטודנט/ית',
-                    'rows' => $this->rows([
+                    'rows' => $this->rows(array_filter([
                         $this->field('שם פרטי', $d['firstNameHe']),
                         $this->field('שם משפחה', $d['lastNameHe']),
                         $this->field('מס\' ת"ז', $d['idNumber'], mono: true),
@@ -56,9 +56,12 @@ class RegistrationCardData
                         $this->field('שלוחה', $branch['name']),
                         $this->field('מגמה', $d['major']),
                         $this->field('סוג תעודה', $d['certificateType']),
+                        filled($d['certificateDetails'] ?? null)
+                            ? $this->field('פירוט סוג תעודה', $d['certificateDetails'], wide: true)
+                            : null,
                         $this->field('מועד פתיחת לימודים', $d['startTerm']),
                         $this->field('מסלול לימודים', $d['studyTrack']),
-                    ]),
+                    ])),
                 ],
                 [
                     'title' => 'פרטים אישיים וכתובת',
@@ -73,6 +76,9 @@ class RegistrationCardData
                         $this->field('רחוב / ת.ד.', $d['street']),
                         $this->field('מספר', $d['houseNumber'] ?? null),
                         $this->field('מיקוד', $d['zip'] ?? null, mono: true),
+                        $this->field('תעודות מצורפות', ($d['certificatesCount'] ?? 0) > 0
+                            ? ($d['certificatesCount'].' קבצים')
+                            : 'לא צורפו'),
                     ])),
                 ],
                 [
@@ -92,6 +98,9 @@ class RegistrationCardData
                             : null,
                         $served ? $this->field('תאריך גיוס', $this->date($d['enlistDate'] ?? null), mono: true) : null,
                         $served ? $this->field('תאריך שחרור', $this->date($d['releaseDate'] ?? null), mono: true) : null,
+                        ($d['serviceType'] ?? null) === 'צה"ל'
+                            ? $this->field('תעודת שחרור מצורפת', ($d['dischargeCertificateAttached'] ?? false) ? 'כן' : 'לא')
+                            : null,
                         $this->field('מקור מידע על המכללה', $d['infoSource'] ?? null, wide: true),
                     ])),
                 ],
