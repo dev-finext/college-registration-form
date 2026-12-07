@@ -23,6 +23,8 @@ class RegistrationSubmitted extends Mailable
         // True outside production: the email went to the test recipient,
         // not the branch (see RegistrationController::store()).
         public bool $testMode = false,
+        /** @var array<int, array{name: string, contents: string, mime: string}> */
+        public array $extraAttachments = [],
     ) {}
 
     public function envelope(): Envelope
@@ -49,10 +51,16 @@ class RegistrationSubmitted extends Mailable
 
     public function attachments(): array
     {
-        return [
+        $attachments = [
             Attachment::fromData(fn () => $this->pdf, RegistrationCard::filename($this->data, $this->submittedAt))
                 ->withMime('application/pdf'),
         ];
+
+        foreach ($this->extraAttachments as $file) {
+            $attachments[] = Attachment::fromData(fn () => $file['contents'], $file['name'])->withMime($file['mime']);
+        }
+
+        return $attachments;
     }
 
     /**

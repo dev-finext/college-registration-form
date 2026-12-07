@@ -29,6 +29,8 @@ return [
     'personalNumber' => '7654321',
     'enlistDate' => '2016-08-01',
     'releaseDate' => '2018-08-01',
+    'dischargeCertificateAttached' => false,
+    'certificatesCount' => 0,
     'infoSource' => 'גוגל',
     'commitmentAccepted' => true,
     'privacyPolicyAccepted' => true,

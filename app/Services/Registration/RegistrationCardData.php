@@ -76,6 +76,9 @@ class RegistrationCardData
                         $this->field('רחוב / ת.ד.', $d['street']),
                         $this->field('מספר', $d['houseNumber'] ?? null),
                         $this->field('מיקוד', $d['zip'] ?? null, mono: true),
+                        $this->field('תעודות מצורפות', ($d['certificatesCount'] ?? 0) > 0
+                            ? ($d['certificatesCount'].' קבצים')
+                            : 'לא צורפו'),
                     ])),
                 ],
                 [
@@ -95,6 +98,9 @@ class RegistrationCardData
                             : null,
                         $served ? $this->field('תאריך גיוס', $this->date($d['enlistDate'] ?? null), mono: true) : null,
                         $served ? $this->field('תאריך שחרור', $this->date($d['releaseDate'] ?? null), mono: true) : null,
+                        ($d['serviceType'] ?? null) === 'צה"ל'
+                            ? $this->field('תעודת שחרור מצורפת', ($d['dischargeCertificateAttached'] ?? false) ? 'כן' : 'לא')
+                            : null,
                         $this->field('מקור מידע על המכללה', $d['infoSource'] ?? null, wide: true),
                     ])),
                 ],

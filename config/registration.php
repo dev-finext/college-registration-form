@@ -78,6 +78,17 @@ return [
     // How long the candidate's progress is kept in their browser.
     'storage_ttl_days' => 365,
 
+    // Optional certificate/discharge uploads (items 6-7). The email is the
+    // only copy, so these limits exist to keep the message well under
+    // Mailgun's 25MB cap (base64 adds ~37%) and under a typical college
+    // mailbox's own, often stricter, limit.
+    'uploads' => [
+        'allowed_extensions' => ['pdf', 'jpg', 'jpeg', 'png'],
+        'max_file_kb' => 5120, // 5MB per file
+        'max_total_kb' => 10240, // 10MB combined across all attached files
+        'max_certificates' => 3,
+    ],
+
     // How the PDF card prints an optional field the candidate left empty.
     'pdf_empty_label' => '—',
 

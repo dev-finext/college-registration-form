@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/app.css?v=1796654181">
+  <link rel="stylesheet" href="assets/css/app.css?v=1796654791">
 
   
   <script type="text/javascript" charset="UTF-8" src="//cdn.cookie-script.com/s/1605783ea492ba4625599329042ef31e.js"></script>
@@ -181,6 +181,11 @@
       <label for="certificateDetails">נא לפרט <span class="req">*</span></label>
       <input id="certificateDetails" name="certificateDetails" required maxlength="255">
     </div>
+    <div class="field field-wide">
+      <label for="certificates">העלאת תעודות (לא חובה)</label>
+      <input type="file" id="certificates" name="certificates" multiple accept=".pdf,.jpg,.jpeg,.png">
+      <small class="hint">PDF / JPG / PNG, עד 3 קבצים, עד 5MB לקובץ</small>
+    </div>
   </div>
 
   <h3 class="sub-title">פרטים אישיים</h3>
@@ -278,6 +283,11 @@
     <div class="field">
       <label for="releaseDate">תאריך שחרור <span class="req">*</span></label>
       <input type="text" id="releaseDate" name="releaseDate" required data-date inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" dir="ltr">
+    </div>
+    <div class="field field-wide" data-show-if="serviceType=צה&quot;ל">
+      <label for="dischargeCertificate">תעודת שחרור (לא חובה)</label>
+      <input type="file" id="dischargeCertificate" name="dischargeCertificate" accept=".pdf,.jpg,.jpeg,.png">
+      <small class="hint">PDF / JPG / PNG, עד 5MB</small>
     </div>
   </div>
 
@@ -420,7 +430,7 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 
-<script>window.APP_CONFIG = {"collegeName":"המכללה למינהל — בית הספר להנדסאים","formTitle":"טופס רישום להנדסאים","storageTtlDays":365,"demoMode":true,"submitUrl":null,"tokenUrl":null,"lockedBranch":null,"branches":[{"id":"haifa","name":"חיפה"},{"id":"petah-tikva","name":"פתח תקווה"},{"id":"rishon","name":"ראשון לציון"},{"id":"ashdod","name":"אשדוד"},{"id":"jerusalem","name":"ירושלים"},{"id":"eilat","name":"אילת"}],"csrfToken":null,"samplePdfUrl":"assets/sample-registration-card.pdf"};</script>
-<script src="assets/js/app.js?v=1796654154"></script>
+<script>window.APP_CONFIG = {"collegeName":"המכללה למינהל — בית הספר להנדסאים","formTitle":"טופס רישום להנדסאים","storageTtlDays":365,"demoMode":true,"submitUrl":null,"tokenUrl":null,"lockedBranch":null,"maxFileMb":5,"maxCertificates":3,"branches":[{"id":"haifa","name":"חיפה"},{"id":"petah-tikva","name":"פתח תקווה"},{"id":"rishon","name":"ראשון לציון"},{"id":"ashdod","name":"אשדוד"},{"id":"jerusalem","name":"ירושלים"},{"id":"eilat","name":"אילת"}],"csrfToken":null,"samplePdfUrl":"assets/sample-registration-card.pdf"};</script>
+<script src="assets/js/app.js?v=1796654771"></script>
 </body>
 </html>

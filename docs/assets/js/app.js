@@ -101,7 +101,10 @@
   function readForm() {
     const data = {};
     for (const el of form.elements) {
-      if (!el.name || el.name === 'website') continue;
+      // Files never go through the JSON autosave payload or the plain-field
+      // part of the submit body - they're read straight off the inputs and
+      // appended to the FormData separately (see buildFormData).
+      if (!el.name || el.name === 'website' || el.type === 'file') continue;
       if (el.type === 'checkbox') data[el.name] = el.checked;
       else if (el.type === 'radio') { if (el.checked) data[el.name] = el.value; else if (!(el.name in data)) data[el.name] = ''; }
       else if ('date' in el.dataset) data[el.name] = el.dataset.iso || '';
@@ -113,7 +116,7 @@
 
   function writeForm(data) {
     for (const el of form.elements) {
-      if (!el.name || !(el.name in data)) continue;
+      if (!el.name || !(el.name in data) || el.type === 'file') continue;
       if (el.name === 'branch' && lockedBranch) continue; // קישור שלוחה גובר על שלוחה שנשמרה קודם
       if (el.type === 'checkbox') el.checked = !!data[el.name];
       else if (el.type === 'radio') el.checked = data[el.name] === el.value;
@@ -241,6 +244,20 @@
     return true;
   }
 
+  // בדיקת גודל/כמות מיידית בצד הלקוח; הבדיקה הקובעת היא בשרת (RegistrationRequest).
+  function validateFileInput(el) {
+    const maxBytes = CFG.maxFileMb * 1024 * 1024;
+    const files = [...el.files];
+    const tooBig = files.find(f => f.size > maxBytes);
+    if (tooBig) {
+      toast(`הקובץ "${tooBig.name}" גדול מדי (מקסימום ${CFG.maxFileMb}MB לקובץ)`);
+      el.value = '';
+    } else if (el.multiple && files.length > CFG.maxCertificates) {
+      toast(`ניתן לצרף עד ${CFG.maxCertificates} קבצים`);
+      el.value = '';
+    }
+  }
+
   function validateStep(i) {
     const section = steps[i];
     let firstBad = null;
@@ -311,10 +328,12 @@
         ...(d.certificateType === 'בגרות חלקית' ? [['פירוט', d.certificateDetails]] : []),
         ['תאריך לידה', heDate(d.birthDate)], ['ארץ לידה', d.birthCountry],
         ...(d.birthCountry && d.birthCountry !== 'ישראל' ? [['תאריך עלייה', heDate(d.aliyahDate)]] : []),
-        ['מגדר', d.gender], ['כתובת', [d.street, d.houseNumber, d.city].filter(Boolean).join(' ')], ['מיקוד', d.zip]] },
+        ['מגדר', d.gender], ['כתובת', [d.street, d.houseNumber, d.city].filter(Boolean).join(' ')], ['מיקוד', d.zip],
+        ['תעודות מצורפות', form.elements.certificates?.files.length ? `${form.elements.certificates.files.length} קבצים` : null]] },
       { step: 2, title: 'קשר ושירות', rows: [
         ['נייד', d.mobile], ['טלפון נוסף', d.phone2], ['דוא"ל', d.email], ['שירות', d.serviceType],
         ...(d.serviceType && d.serviceType !== 'לא' ? [['גיוס', heDate(d.enlistDate)], ['שחרור', heDate(d.releaseDate)]] : []),
+        ...(d.serviceType === 'צה"ל' ? [['תעודת שחרור מצורפת', yes(!!form.elements.dischargeCertificate?.files.length)]] : []),
         ['מקור מידע', d.infoSource]] },
       { step: 3, title: 'כתב התחייבות', rows: [['אישור תנאים', yes(d.commitmentAccepted)], ['מדיניות פרטיות', yes(d.privacyPolicyAccepted)]] },
       { step: 4, title: 'רשות וסודיות', rows: [
@@ -412,32 +431,47 @@
 
   // שגיאות ולידציה מהשרת: מסמנים את השדות וקופצים לשלב של השגיאה הראשונה
   function showServerErrors(errors) {
+    // שגיאות על קובץ בודד בתוך מערך (certificates.0) חוזרות עם אינדקס;
+    // מציגים אותן על שדה הקבצים עצמו.
+    const baseName = name => name.replace(/\.\d+$/, '');
     let firstStep = steps.length;
-    for (const [name, msgs] of Object.entries(errors)) {
-      const idx = name === 'signature' ? steps.length - 1 : stepOf(name);
+    for (const name of Object.keys(errors)) {
+      const idx = name === 'signature' ? steps.length - 1 : stepOf(baseName(name));
       if (idx < 0) continue;
       firstStep = Math.min(firstStep, idx);
     }
     if (firstStep < steps.length) showStep(firstStep);
     for (const [name, msgs] of Object.entries(errors)) {
       if (name === 'signature') { $('#sigField').classList.add('has-error'); setError($('#sigCanvas'), msgs[0]); continue; }
-      const el = form.elements[name];
+      const el = form.elements[baseName(name)];
       if (!el) continue;
       setError(el.length && !el.tagName ? el[0] : el, msgs[0]);
     }
   }
 
-  async function post(payload, retry = true) {
-    const res = await fetch(CFG.submitUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CFG.csrfToken },
-      body: JSON.stringify(payload)
-    });
+  function buildFormData(d) {
+    const fd = new FormData();
+    for (const [key, value] of Object.entries(d)) fd.append(key, value === null || value === undefined ? '' : value);
+    const discharge = form.elements.dischargeCertificate;
+    if (discharge && discharge.files[0]) fd.append('dischargeCertificate', discharge.files[0]);
+    const certs = form.elements.certificates;
+    if (certs) for (const f of certs.files) fd.append('certificates[]', f);
+    return fd;
+  }
+
+  async function post(formData, retry = true) {
+    const headers = { 'Accept': 'application/json' };
+    if (CFG.csrfToken) headers['X-CSRF-TOKEN'] = CFG.csrfToken;
+    // ה-Content-Type (multipart + boundary) נקבע אוטומטית על ידי הדפדפן כש-body הוא FormData.
+    const res = await fetch(CFG.submitUrl, { method: 'POST', headers, body: formData });
     // דף שנשאר פתוח יותר מזמן הסשן: מביאים טוקן חדש ומנסים פעם נוספת
     if (res.status === 419 && retry && CFG.tokenUrl) {
       const t = await fetch(CFG.tokenUrl, { headers: { 'Accept': 'application/json' } }).then(r => r.json());
       CFG.csrfToken = t.token;
-      return post(payload, false);
+      return post(formData, false);
+    }
+    if (res.status === 413) {
+      return { status: 413, body: { message: 'הקבצים שצורפו גדולים מדי עבור השרת. נא לצמצם את גודל הקבצים ולנסות שוב.' } };
     }
     const body = await res.json().catch(() => ({}));
     return { status: res.status, body };
@@ -495,7 +529,8 @@
         showDone(d, CFG.branches.find(b => b.id === d.branch)?.name);
         return;
       }
-      const { status, body } = await post({ ...d, website: form.elements.website.value, signature: state.signature });
+      const fd = buildFormData({ ...d, website: form.elements.website.value, signature: state.signature });
+      const { status, body } = await post(fd);
       if (status === 200 && body.ok) { showDone(d, body.branch, body.pdf ? { base64: body.pdf, filename: body.pdfFilename } : null); return; }
       if (status === 422 && body.errors) { showServerErrors(body.errors); toast('יש לתקן את השדות המסומנים'); return; }
       toast(body.message || 'אירעה תקלה בשליחה. הפרטים שמורים, אפשר לנסות שוב.');
@@ -581,6 +616,7 @@
     });
     form.addEventListener('change', e => {
       if (e.target.type === 'radio' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT') validateField(e.target);
+      if (e.target.type === 'file') validateFileInput(e.target);
       applyConditions(); applyFills(); scheduleSave();
     });
     form.addEventListener('focusout', e => {

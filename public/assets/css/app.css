@@ -144,6 +144,11 @@ input:focus, select:focus { outline: none; border-color: var(--brand); box-shado
 .field.has-error input, .field.has-error select { border-color: var(--error); background-color: var(--error-soft); }
 .field-error { color: var(--error); font-size: 13px; font-weight: 600; }
 
+input[type=file] {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--input-border); background: #fefefe; font: inherit;
+}
+.field.has-error input[type=file] { border-color: var(--error); background-color: var(--error-soft); }
+
 .readonly {
   height: 44px; display: flex; align-items: center; padding: 0 12px;
   background: #f3f3f3; border: 1px solid var(--line); color: var(--text);

@@ -8,6 +8,8 @@ use App\Services\Registration\RegistrationCard;
 use App\Support\ClientConfig;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -38,7 +40,16 @@ class RegistrationController extends Controller
             return response()->json(['ok' => true, 'branch' => $branchName]);
         }
 
-        $data = $request->validated();
+        $validated = $request->validated();
+        // Uploaded files never join $data: it feeds the lock key, the PDF card,
+        // the Mailable's public props and the duplicate-window cache key, none
+        // of which should carry an UploadedFile instance around.
+        $dischargeCertificate = $request->file('dischargeCertificate');
+        $certificateFiles = $request->file('certificates') ?? [];
+        $data = Arr::except($validated, ['dischargeCertificate', 'certificates']);
+        $data['dischargeCertificateAttached'] = $dischargeCertificate !== null;
+        $data['certificatesCount'] = count($certificateFiles);
+
         $branch = config('registration.branches.'.$data['branch']);
 
         // Block the same candidate re-sending the same registration in a short window.
@@ -54,8 +65,9 @@ class RegistrationController extends Controller
             $testMode = ! app()->environment('production');
             $recipients = $testMode ? [config('registration.test_recipient')] : $branch['emails'];
             $pdf = $card->pdf($data, $submittedAt);
+            $extraAttachments = self::readAttachments($dischargeCertificate, $certificateFiles, $data['idNumber']);
 
-            Mail::to($recipients)->send(new RegistrationSubmitted($data, $pdf, $submittedAt, $testMode));
+            Mail::to($recipients)->send(new RegistrationSubmitted($data, $pdf, $submittedAt, $testMode, $extraAttachments));
         } catch (Throwable $e) {
             Cache::forget($lockKey);
             Log::error('Registration email failed', ['branch' => $data['branch'], 'error' => $e->getMessage()]);
@@ -72,5 +84,35 @@ class RegistrationController extends Controller
             'pdf' => base64_encode($pdf),
             'pdfFilename' => RegistrationCard::filename($data, $submittedAt),
         ]);
+    }
+
+    /**
+     * Reads uploaded files into raw bytes for the Mailable, with filenames
+     * generated here rather than trusted from the client.
+     *
+     * @param  array<int, UploadedFile>  $certificateFiles
+     * @return array<int, array{name: string, contents: string, mime: string}>
+     */
+    private static function readAttachments(?UploadedFile $dischargeCertificate, array $certificateFiles, string $idNumber): array
+    {
+        $attachments = [];
+
+        if ($dischargeCertificate) {
+            $attachments[] = [
+                'name' => 'discharge-certificate-'.$idNumber.'.'.$dischargeCertificate->getClientOriginalExtension(),
+                'contents' => file_get_contents($dischargeCertificate->getRealPath()),
+                'mime' => $dischargeCertificate->getMimeType(),
+            ];
+        }
+
+        foreach (array_values($certificateFiles) as $i => $file) {
+            $attachments[] = [
+                'name' => 'certificate-'.($i + 1).'-'.$idNumber.'.'.$file->getClientOriginalExtension(),
+                'contents' => file_get_contents($file->getRealPath()),
+                'mime' => $file->getMimeType(),
+            ];
+        }
+
+        return $attachments;
     }
 }

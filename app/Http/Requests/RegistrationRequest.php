@@ -83,6 +83,8 @@ class RegistrationRequest extends FormRequest
 
             'certificateType' => ['required', Rule::in($cfg['certificate_types'])],
             'certificateDetails' => ['nullable', 'string', 'max:255', 'required_if:certificateType,'.$cfg['certificate_type_detail_trigger']],
+            'certificates' => ['nullable', 'array', 'max:'.$cfg['uploads']['max_certificates']],
+            'certificates.*' => ['file', 'mimes:'.implode(',', $cfg['uploads']['allowed_extensions']), 'max:'.$cfg['uploads']['max_file_kb']],
             'birthDate' => ['required', 'date_format:Y-m-d', 'before:today'],
             'birthCountry' => ['required', 'string', 'max:60'],
             'aliyahDate' => [...$date, 'required_unless:birthCountry,ישראל', 'before_or_equal:today'],
@@ -101,6 +103,9 @@ class RegistrationRequest extends FormRequest
             // personalNumber stays optional even for צה"ל.
             'enlistDate' => [...$date, 'required_unless:serviceType,לא', 'before_or_equal:today'],
             'releaseDate' => [...$date, 'required_unless:serviceType,לא', 'after:enlistDate'],
+            // "שירות צבאי" is read as צה"ל specifically; the field is hidden in the
+            // UI for anyone else, and this rejects it server-side too.
+            'dischargeCertificate' => ['nullable', 'file', 'prohibited_unless:serviceType,צה"ל', 'mimes:'.implode(',', $cfg['uploads']['allowed_extensions']), 'max:'.$cfg['uploads']['max_file_kb']],
             'infoSource' => ['nullable', Rule::in($cfg['info_sources'])],
 
             'commitmentAccepted' => ['accepted'],
@@ -143,6 +148,18 @@ class RegistrationRequest extends FormRequest
                     $validator->errors()->add('enlistDate', 'תאריך הגיוס לא מתאים לתאריך הלידה');
                 }
             },
+            function (Validator $validator) {
+                $maxTotalKb = config('registration.uploads.max_total_kb');
+                $files = array_filter([$this->file('dischargeCertificate'), ...($this->file('certificates') ?? [])]);
+                $totalKb = array_sum(array_map(fn ($f) => $f->getSize(), $files)) / 1024;
+
+                if ($totalKb > $maxTotalKb) {
+                    $validator->errors()->add('certificates', sprintf(
+                        'סך כל הקבצים המצורפים חורג מ-%dMB. נא לצמצם את מספר הקבצים או גודלם.',
+                        $maxTotalKb / 1024,
+                    ));
+                }
+            },
         ];
     }
 
@@ -172,6 +189,11 @@ class RegistrationRequest extends FormRequest
             'digits_between' => 'מספר לא תקין',
             'accepted' => 'יש לאשר כדי להמשיך',
             'signature.*' => 'נדרשת חתימה',
+            'mimes' => 'סוג קובץ לא נתמך (יש להעלות PDF, JPG או PNG)',
+            'dischargeCertificate.max' => 'הקובץ גדול מדי (מקסימום :max קילובייט)',
+            'certificates.*.max' => 'קובץ גדול מדי (מקסימום :max קילובייט)',
+            'certificates.max' => 'ניתן לצרף עד :max קבצים',
+            'dischargeCertificate.prohibited_unless' => 'ניתן לצרף תעודת שחרור רק עבור שירות בצה"ל',
         ];
     }
 }

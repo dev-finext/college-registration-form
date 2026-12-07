@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\RegistrationSubmitted;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -255,5 +256,103 @@ class RegistrationTest extends TestCase
         }
 
         $this->postJson('/register', $this->payload())->assertStatus(429);
+    }
+
+    public function test_a_discharge_certificate_can_be_attached_for_tzahal_service(): void
+    {
+        $this->post('/register', $this->payload([
+            'dischargeCertificate' => UploadedFile::fake()->create('discharge.pdf', 200, 'application/pdf'),
+        ]), ['Accept' => 'application/json'])->assertOk();
+
+        Mail::assertSent(RegistrationSubmitted::class, function (RegistrationSubmitted $mail) {
+            return count($mail->extraAttachments) === 1
+                && str_starts_with($mail->extraAttachments[0]['name'], 'discharge-certificate-123456782')
+                && $mail->data['dischargeCertificateAttached'] === true
+                && ! array_key_exists('dischargeCertificate', $mail->data);
+        });
+    }
+
+    public function test_a_discharge_certificate_is_rejected_unless_service_type_is_tzahal(): void
+    {
+        $this->post('/register', $this->payload([
+            'serviceType' => 'שירות לאומי',
+            'dischargeCertificate' => UploadedFile::fake()->create('discharge.pdf', 200, 'application/pdf'),
+        ]), ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('dischargeCertificate');
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_general_certificates_can_be_attached(): void
+    {
+        $this->post('/register', $this->payload([
+            'certificates' => [
+                UploadedFile::fake()->create('teudat-bagrut.pdf', 300, 'application/pdf'),
+                UploadedFile::fake()->image('teudat-zehut.jpg', 100, 100),
+            ],
+        ]), ['Accept' => 'application/json'])->assertOk();
+
+        Mail::assertSent(RegistrationSubmitted::class, fn ($mail) => count($mail->extraAttachments) === 2
+            && $mail->data['certificatesCount'] === 2
+            && ! array_key_exists('certificates', $mail->data));
+    }
+
+    public function test_rejects_more_certificates_than_the_configured_limit(): void
+    {
+        $this->post('/register', $this->payload([
+            'certificates' => array_map(
+                fn ($i) => UploadedFile::fake()->create("cert-{$i}.pdf", 50, 'application/pdf'),
+                range(1, config('registration.uploads.max_certificates') + 1),
+            ),
+        ]), ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('certificates');
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_rejects_a_single_file_over_the_size_limit(): void
+    {
+        $tooBigKb = config('registration.uploads.max_file_kb') + 1;
+
+        $this->post('/register', $this->payload([
+            'dischargeCertificate' => UploadedFile::fake()->create('discharge.pdf', $tooBigKb, 'application/pdf'),
+        ]), ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('dischargeCertificate');
+    }
+
+    public function test_rejects_an_unsupported_file_type(): void
+    {
+        $this->post('/register', $this->payload([
+            'certificates' => [UploadedFile::fake()->create('resume.exe', 50, 'application/octet-stream')],
+        ]), ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('certificates.0');
+    }
+
+    public function test_rejects_combined_uploads_over_the_total_size_budget(): void
+    {
+        $maxFileKb = config('registration.uploads.max_file_kb');
+        $maxCertificates = config('registration.uploads.max_certificates');
+        // Each file comfortably clears the per-file cap on its own; together,
+        // the maximum allowed number of them exceeds the combined budget
+        // checked in RegistrationRequest::after().
+        $perFileKb = $maxFileKb - 10;
+        $this->assertGreaterThan(
+            config('registration.uploads.max_total_kb'),
+            $perFileKb * $maxCertificates,
+            'Test setup assumption no longer holds - adjust perFileKb for the current config.',
+        );
+
+        $this->post('/register', $this->payload([
+            'certificates' => array_map(
+                fn ($i) => UploadedFile::fake()->create("cert-{$i}.pdf", $perFileKb, 'application/pdf'),
+                range(1, $maxCertificates),
+            ),
+        ]), ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('certificates');
     }
 }

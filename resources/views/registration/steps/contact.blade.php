@@ -39,6 +39,11 @@
       <label for="releaseDate">תאריך שחרור <span class="req">*</span></label>
       <input type="text" id="releaseDate" name="releaseDate" required data-date inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" dir="ltr">
     </div>
+    <div class="field field-wide" data-show-if="serviceType=צה&quot;ל">
+      <label for="dischargeCertificate">תעודת שחרור (לא חובה)</label>
+      <input type="file" id="dischargeCertificate" name="dischargeCertificate" accept=".pdf,.jpg,.jpeg,.png">
+      <small class="hint">PDF / JPG / PNG, עד {{ config('registration.uploads.max_file_kb') / 1024 }}MB</small>
+    </div>
   </div>
 
   <h3 class="sub-title">מקור מידע על המכללה</h3>
