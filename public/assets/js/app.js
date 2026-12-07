@@ -443,9 +443,31 @@
     return { status: res.status, body };
   }
 
-  function showDone(d, branchName) {
+  function downloadBase64Pdf(base64, filename) {
+    const bytes = atob(base64);
+    const arr = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([arr], { type: 'application/pdf' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = filename || 'registration.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function showDone(d, branchName, pdf) {
     $('#doneName').textContent = d.firstNameHe;
     $('#doneBranch').textContent = branchName || '';
+    const dlBtn = $('#downloadPdfBtn');
+    if (CFG.demoMode && CFG.samplePdfUrl) {
+      dlBtn.hidden = false;
+      dlBtn.onclick = () => window.open(CFG.samplePdfUrl, '_blank');
+    } else if (pdf && pdf.base64) {
+      dlBtn.hidden = false;
+      dlBtn.onclick = () => downloadBase64Pdf(pdf.base64, pdf.filename);
+    } else {
+      dlBtn.hidden = true;
+      dlBtn.onclick = null;
+    }
     clearTimeout(saveTimer);
     clearStorage();
     $('#wizard').hidden = true;
@@ -474,7 +496,7 @@
         return;
       }
       const { status, body } = await post({ ...d, website: form.elements.website.value, signature: state.signature });
-      if (status === 200 && body.ok) { showDone(d, body.branch); return; }
+      if (status === 200 && body.ok) { showDone(d, body.branch, body.pdf ? { base64: body.pdf, filename: body.pdfFilename } : null); return; }
       if (status === 422 && body.errors) { showServerErrors(body.errors); toast('יש לתקן את השדות המסומנים'); return; }
       toast(body.message || 'אירעה תקלה בשליחה. הפרטים שמורים, אפשר לנסות שוב.');
     } catch (err) {

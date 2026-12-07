@@ -223,9 +223,21 @@ class RegistrationTest extends TestCase
 
     public function test_honeypot_returns_success_without_sending(): void
     {
-        $this->postJson('/register', $this->payload(['website' => 'http://spam.example']))->assertOk();
+        $this->postJson('/register', $this->payload(['website' => 'http://spam.example']))
+            ->assertOk()
+            ->assertJsonMissingPath('pdf');
 
         Mail::assertNothingSent();
+    }
+
+    public function test_the_success_response_carries_the_candidates_own_pdf_copy(): void
+    {
+        $response = $this->postJson('/register', $this->payload())
+            ->assertOk()
+            ->assertJsonStructure(['pdf', 'pdfFilename']);
+
+        $this->assertStringStartsWith('registration-123456782-', $response->json('pdfFilename'));
+        $this->assertStringStartsWith('%PDF', base64_decode($response->json('pdf')));
     }
 
     public function test_blocks_resending_the_same_registration(): void

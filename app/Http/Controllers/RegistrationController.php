@@ -53,8 +53,9 @@ class RegistrationController extends Controller
             $submittedAt = now();
             $testMode = ! app()->environment('production');
             $recipients = $testMode ? [config('registration.test_recipient')] : $branch['emails'];
+            $pdf = $card->pdf($data, $submittedAt);
 
-            Mail::to($recipients)->send(new RegistrationSubmitted($data, $card->pdf($data, $submittedAt), $submittedAt, $testMode));
+            Mail::to($recipients)->send(new RegistrationSubmitted($data, $pdf, $submittedAt, $testMode));
         } catch (Throwable $e) {
             Cache::forget($lockKey);
             Log::error('Registration email failed', ['branch' => $data['branch'], 'error' => $e->getMessage()]);
@@ -64,6 +65,12 @@ class RegistrationController extends Controller
             ], 503);
         }
 
-        return response()->json(['ok' => true, 'branch' => $branch['name']]);
+        return response()->json([
+            'ok' => true,
+            'branch' => $branch['name'],
+            // The candidate's own copy: handed back once, never persisted or re-fetchable.
+            'pdf' => base64_encode($pdf),
+            'pdfFilename' => RegistrationCard::filename($data, $submittedAt),
+        ]);
     }
 }
