@@ -105,10 +105,12 @@
     <div class="field">
       <label for="firstNameEn">First name <span class="req">*</span></label>
       <input id="firstNameEn" name="firstNameEn" required data-rule="en" maxlength="50" dir="ltr">
+      <small class="hint">השם באנגלית צריך להיות כמו שרשום בדרכון</small>
     </div>
     <div class="field">
       <label for="lastNameEn">Last name <span class="req">*</span></label>
       <input id="lastNameEn" name="lastNameEn" required data-rule="en" maxlength="50" dir="ltr">
+      <small class="hint">השם באנגלית צריך להיות כמו שרשום בדרכון</small>
     </div>
     <div class="field">
       <label for="idNumber">מס' תעודת זהות <span class="req">*</span></label>
@@ -174,6 +176,10 @@
                   <option value="תעודת טכנאי">תעודת טכנאי</option>
                   <option value="אחר">אחר</option>
               </select>
+    </div>
+    <div class="field field-wide" data-show-if="certificateType=בגרות חלקית">
+      <label for="certificateDetails">נא לפרט <span class="req">*</span></label>
+      <input id="certificateDetails" name="certificateDetails" required maxlength="255">
     </div>
   </div>
 
@@ -299,10 +305,10 @@
 
   <p class="legal-lead">אני החתום/ה מטה, מאשר/ת כי הפרטים שמסרתי לעיל נכונים, ומתחייב/ת — לאחר קבלתי ללימודים — למלא אחר נהלי המכללה למינהל, לרבות המצאת כל התעודות הנדרשות ותשלום שכר הלימוד במלואו כמפורט לעיל.</p>
 
-  <h3 class="sub-title">עיקרי ההתחייבות (סעיפים 1–25)</h3>
+  <h3 class="sub-title">עיקרי ההתחייבות (סעיפים 1–26)</h3>
   <div class="legal-scroll" tabindex="0">
     <ol class="clauses">
-              <li>שכר הלימוד יוסדר עד עשרה ימי עסקים לפני תחילת הלימודים; אי הסדרתו עלול למנוע השתתפות בלימודים ו/או קבלת תעודה.</li>
+              <li>הנני מתחייב להסדיר תשלום שכר לימוד תוך 14 ימים מעת ההרשמה ועד חודשיים לפני תחילת הלימודים – לפי המוקדם.</li>
               <li>ביטול השתתפות בלימודים ייכנס לתוקף רק מיום קבלת הודעה בכתב על גבי טופס הפסקת לימודים במזכירות המכללה.</li>
               <li>המכללה רשאית, לפי שיקול דעתה, שלא לפתוח מגמה — ובמקרה זה יוחזרו כל התשלומים ששולמו, כולל דמי פתיחת תיק.</li>
               <li>שקים שנמסרו כהסדר תשלום יישמרו/ייפרעו כמוסכם.</li>
@@ -327,6 +333,7 @@
               <li>ציונים יועברו למה&quot;ט לפי דרישתו, לבחינת עמידה בתנאי הקבלה.</li>
               <li>הנדסאי מכשור רפואי: תיאום ההתנסות המעשית הוא באחריות המכללה בשנה השלישית בלבד; לאחריה — באחריות הסטודנט.</li>
               <li>הנדסאי מכשור רפואי: יש לקבל את החיסונים הנדרשים לפי נהלי בתי החולים כתנאי לתחילת ההתנסות המעשית.</li>
+              <li>ידוע לי שהלימודים מתקיימים במתכונת פרונטלית וכי ייתכנו מספר מפגשים או קורסים באופן מקוון, בשיעור שלא יעלה על 25%.</li>
           </ol>
 
     <table class="charge-table">
@@ -340,7 +347,7 @@
   </div>
 
   <div class="field">
-    <label class="check"><input type="checkbox" name="commitmentAccepted" required><span>קראתי, הבנתי ואני מאשר/ת את כל תנאי כתב ההתחייבות וסעיפים 1–25 כמפורט לעיל. <span class="req">(חובה)</span></span></label>
+    <label class="check"><input type="checkbox" name="commitmentAccepted" required><span>קראתי, הבנתי ואני מאשר/ת את כל תנאי כתב ההתחייבות וסעיפים 1–26 כמפורט לעיל. <span class="req">(חובה)</span></span></label>
   </div>
 
   <div class="field">
@@ -412,6 +419,6 @@
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>window.APP_CONFIG = {"collegeName":"המכללה למינהל — בית הספר להנדסאים","formTitle":"טופס רישום להנדסאים","storageTtlDays":365,"demoMode":true,"submitUrl":null,"tokenUrl":null,"lockedBranch":null,"branches":[{"id":"haifa","name":"חיפה"},{"id":"petah-tikva","name":"פתח תקווה"},{"id":"rishon","name":"ראשון לציון"},{"id":"ashdod","name":"אשדוד"},{"id":"jerusalem","name":"ירושלים"},{"id":"eilat","name":"אילת"}],"csrfToken":null};</script>
-<script src="assets/js/app.js?v=1795707404"></script>
+<script src="assets/js/app.js?v=1796653771"></script>
 </body>
 </html>

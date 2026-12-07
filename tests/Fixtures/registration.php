@@ -13,6 +13,7 @@ return [
     'startTerm' => 'סתיו',
     'studyTrack' => 'ערב',
     'certificateType' => 'בגרות מלאה',
+    'certificateDetails' => null,
     'birthDate' => '1998-09-10',
     'birthCountry' => 'תאילנד',
     'aliyahDate' => '2001-09-01',

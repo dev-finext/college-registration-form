@@ -308,6 +308,7 @@
         ['מועד פתיחה', d.startTerm], ['מסלול', d.studyTrack]] },
       { step: 1, title: 'פרטים אישיים', rows: [
         ['תאריך הרשמה', heDate(isoToday())], ['סוג תעודה', d.certificateType],
+        ...(d.certificateType === 'בגרות חלקית' ? [['פירוט', d.certificateDetails]] : []),
         ['תאריך לידה', heDate(d.birthDate)], ['ארץ לידה', d.birthCountry],
         ...(d.birthCountry && d.birthCountry !== 'ישראל' ? [['תאריך עלייה', heDate(d.aliyahDate)]] : []),
         ['מגדר', d.gender], ['כתובת', [d.street, d.houseNumber, d.city].filter(Boolean).join(' ')], ['מיקוד', d.zip]] },

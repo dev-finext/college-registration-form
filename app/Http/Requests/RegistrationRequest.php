@@ -51,6 +51,9 @@ class RegistrationRequest extends FormRequest
         if (trim((string) $this->input('birthCountry')) === 'ישראל') {
             $data['aliyahDate'] = null;
         }
+        if ($this->input('certificateType') !== config('registration.certificate_type_detail_trigger')) {
+            $data['certificateDetails'] = null;
+        }
         if ($this->input('serviceType') !== 'צה"ל') {
             $data['personalNumber'] = null;
         }
@@ -79,6 +82,7 @@ class RegistrationRequest extends FormRequest
             'studyTrack' => ['required', Rule::in($cfg['study_tracks'])],
 
             'certificateType' => ['required', Rule::in($cfg['certificate_types'])],
+            'certificateDetails' => ['nullable', 'string', 'max:255', 'required_if:certificateType,'.$cfg['certificate_type_detail_trigger']],
             'birthDate' => ['required', 'date_format:Y-m-d', 'before:today'],
             'birthCountry' => ['required', 'string', 'max:60'],
             'aliyahDate' => [...$date, 'required_unless:birthCountry,ישראל', 'before_or_equal:today'],

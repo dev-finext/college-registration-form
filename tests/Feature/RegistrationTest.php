@@ -174,6 +174,26 @@ class RegistrationTest extends TestCase
             ->assertJsonValidationErrors('privacyPolicyAccepted');
     }
 
+    public function test_requires_certificate_details_only_for_partial_bagrut(): void
+    {
+        $this->postJson('/register', $this->payload(['certificateType' => 'בגרות חלקית', 'certificateDetails' => null]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('certificateDetails');
+
+        $this->postJson('/register', $this->payload([
+            'certificateType' => 'בגרות חלקית', 'certificateDetails' => '4 יחידות שהושלמו באוניברסיטה הפתוחה',
+        ]))->assertOk();
+
+        Mail::assertSent(RegistrationSubmitted::class, fn ($mail) => $mail->data['certificateDetails'] === '4 יחידות שהושלמו באוניברסיטה הפתוחה');
+    }
+
+    public function test_certificate_details_is_dropped_unless_partial_bagrut(): void
+    {
+        $this->postJson('/register', $this->payload(['certificateDetails' => 'משהו שלא אמור להישמר']))->assertOk();
+
+        Mail::assertSent(RegistrationSubmitted::class, fn ($mail) => $mail->data['certificateDetails'] === null);
+    }
+
     public function test_rejects_a_city_or_street_with_latin_letters(): void
     {
         $this->postJson('/register', $this->payload(['city' => 'Jerusalem']))

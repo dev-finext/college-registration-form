@@ -46,7 +46,7 @@ class RegistrationCardData
             'sections' => [
                 [
                     'title' => 'פרטי הסטודנט/ית',
-                    'rows' => $this->rows([
+                    'rows' => $this->rows(array_filter([
                         $this->field('שם פרטי', $d['firstNameHe']),
                         $this->field('שם משפחה', $d['lastNameHe']),
                         $this->field('מס\' ת"ז', $d['idNumber'], mono: true),
@@ -56,9 +56,12 @@ class RegistrationCardData
                         $this->field('שלוחה', $branch['name']),
                         $this->field('מגמה', $d['major']),
                         $this->field('סוג תעודה', $d['certificateType']),
+                        filled($d['certificateDetails'] ?? null)
+                            ? $this->field('פירוט סוג תעודה', $d['certificateDetails'], wide: true)
+                            : null,
                         $this->field('מועד פתיחת לימודים', $d['startTerm']),
                         $this->field('מסלול לימודים', $d['studyTrack']),
-                    ]),
+                    ])),
                 ],
                 [
                     'title' => 'פרטים אישיים וכתובת',

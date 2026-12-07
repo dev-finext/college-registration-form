@@ -16,6 +16,10 @@
         @endforeach
       </select>
     </div>
+    <div class="field field-wide" data-show-if="certificateType={{ config('registration.certificate_type_detail_trigger') }}">
+      <label for="certificateDetails">נא לפרט <span class="req">*</span></label>
+      <input id="certificateDetails" name="certificateDetails" required maxlength="255">
+    </div>
   </div>
 
   <h3 class="sub-title">פרטים אישיים</h3>
