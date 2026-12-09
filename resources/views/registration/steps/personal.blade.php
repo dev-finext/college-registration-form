@@ -17,7 +17,7 @@
       </select>
     </div>
     <div class="field field-wide" data-show-if="certificateType={{ config('registration.certificate_type_detail_trigger') }}">
-      <label for="certificateDetails">נא לפרט <span class="req">*</span></label>
+      <label for="certificateDetails">נא לפרט על הבגרויות שלך <span class="req">*</span></label>
       <input id="certificateDetails" name="certificateDetails" required maxlength="255">
     </div>
     <div class="field field-wide">
